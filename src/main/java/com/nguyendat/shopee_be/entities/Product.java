@@ -65,7 +65,8 @@ public class Product {
     @JsonIgnore
     private CategoryType categoryType;
     
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
+    // orphanRemoval: bỏ ảnh khỏi danh sách thì xóa luôn dòng trong database
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Resources> resources;
         
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
