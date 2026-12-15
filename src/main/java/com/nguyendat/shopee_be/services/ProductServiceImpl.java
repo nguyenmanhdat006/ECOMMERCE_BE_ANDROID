@@ -165,6 +165,7 @@ public class ProductServiceImpl implements ProductService{
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<ProductDto> searchProducts(
             String keyword,
             UUID categoryId,
@@ -231,14 +232,7 @@ public class ProductServiceImpl implements ProductService{
         Page<Product> productPage = productRepository.findAll(specification, pageable);
         
         // Map to DTO
-        return productPage.map(product -> {
-            ProductDto dto = productMapper.mapProductToDto(product);
-            dto.setCategoryId(product.getCategory().getId());
-            dto.setCategoryTypeId(product.getCategoryType().getId());
-            dto.setCategoryName(product.getCategory().getName());
-            dto.setCategoryTypeName(product.getCategoryType().getName());
-            return dto;
-        });
+        return productPage.map(this::toDetailDto);
     }
 
     @Override
