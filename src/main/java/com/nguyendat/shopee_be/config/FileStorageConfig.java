@@ -1,5 +1,6 @@
 package com.nguyendat.shopee_be.config;
 
+import com.nguyendat.shopee_be.services.CloudinaryFileStorageService;
 import com.nguyendat.shopee_be.services.FileStorageService;
 import com.nguyendat.shopee_be.services.LocalFileStorageService;
 import com.nguyendat.shopee_be.services.S3FileStorageService;
@@ -17,12 +18,18 @@ public class FileStorageConfig {
     
     @Autowired(required = false)
     private S3FileStorageService s3FileStorageService;
+
+    @Autowired(required = false)
+    private CloudinaryFileStorageService cloudinaryFileStorageService;
     
     @Bean
     @Primary
     public FileStorageService fileStorageService(LocalFileStorageService localFileStorageService) {
         if ("s3".equalsIgnoreCase(storageType) && s3FileStorageService != null) {
             return s3FileStorageService;
+        }
+        if ("cloudinary".equalsIgnoreCase(storageType) && cloudinaryFileStorageService != null) {
+            return cloudinaryFileStorageService;
         }
         return localFileStorageService;
     }
