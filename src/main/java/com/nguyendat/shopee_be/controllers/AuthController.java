@@ -25,22 +25,45 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // Sai email/mật khẩu hoặc tài khoản chưa kích hoạt -> 401 (GlobalExceptionHandler)
+    // Sai email/mật khẩu hoặc tài khoản chưa kích hoạt -> 401
+    // (GlobalExceptionHandler)
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest) {
         return ResponseEntity.ok(authService.login(loginRequest));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<RegistrationResponse> register(@RequestBody RegistrationRequest request) {
-        RegistrationResponse registrationResponse = authService.register(request);
-        return new ResponseEntity<>(registrationResponse,
-                registrationResponse.getCode() == 200 ? HttpStatus.OK : HttpStatus.BAD_REQUEST);
+    public ResponseEntity<RegistrationResponse> register(
+            @RequestBody RegistrationRequest request) {
+
+        RegistrationResponse result = authService.register(request);
+
+        // code 202 trong JSON: tài khoản đang chờ xác thực.
+        boolean pendingOrSuccess = result.getCode() == 200 || result.getCode() == 202;
+
+        return ResponseEntity
+                .status(pendingOrSuccess
+                        ? HttpStatus.OK
+                        : HttpStatus.BAD_REQUEST)
+                .body(result);
     }
 
     @PostMapping("/verify")
     public ResponseEntity<Void> verifyCode(@RequestBody Map<String, String> map) {
         boolean verified = authService.verify(map.get("userName"), map.get("code"));
         return new ResponseEntity<>(verified ? HttpStatus.OK : HttpStatus.BAD_REQUEST);
+    }
+
+    @PostMapping("/resend-verification")
+    public ResponseEntity<RegistrationResponse> resendVerification(
+            @RequestBody Map<String, String> request) {
+
+        RegistrationResponse result = authService.resendVerification(request.get("userName"));
+
+        return ResponseEntity
+                .status(result.getCode() == 200
+                        ? HttpStatus.OK
+                        : HttpStatus.BAD_REQUEST)
+                .body(result);
     }
 }
