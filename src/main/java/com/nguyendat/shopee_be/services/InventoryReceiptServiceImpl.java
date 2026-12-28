@@ -12,6 +12,8 @@ import com.nguyendat.shopee_be.exceptions.ResourceNotFoundEx;
 import com.nguyendat.shopee_be.repositories.InventoryReceiptRepository;
 import com.nguyendat.shopee_be.repositories.ProductVariantRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -42,7 +44,17 @@ public class InventoryReceiptServiceImpl implements InventoryReceiptService {
     @Override
     @Transactional(readOnly = true)
     public List<InventoryReceiptResponse> findAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+        return findAll(PageRequest.of(0, 100));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<InventoryReceiptResponse> findAll(Pageable pageable) {
+        List<UUID> ids = repository.findPageOfIds(pageable);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return repository.findDetailsByIds(ids).stream().map(this::toResponse).toList();
     }
 
     @Override
@@ -170,16 +182,16 @@ public class InventoryReceiptServiceImpl implements InventoryReceiptService {
     private InventoryReceiptResponse toResponse(InventoryReceipt r) {
         List<InventoryReceiptItemResponse> items = r.getInventoryReceiptItems() == null ? List.of()
                 : r.getInventoryReceiptItems().stream().map(i -> InventoryReceiptItemResponse.builder()
-                        .id(i.getId())
-                        .productId(i.getProduct().getId())
-                        .productVariantId(i.getProductVariant().getId())
-                        .productName(i.getProduct().getName())
-                        .color(i.getProductVariant().getColor())
-                        .size(i.getProductVariant().getSize())
-                        .quantity(i.getQuantity())
-                        .unitCost(i.getUnitCost())
-                        .totalCost(i.getTotalCost())
-                        .build()).toList();
+                .id(i.getId())
+                .productId(i.getProduct().getId())
+                .productVariantId(i.getProductVariant().getId())
+                .productName(i.getProduct().getName())
+                .color(i.getProductVariant().getColor())
+                .size(i.getProductVariant().getSize())
+                .quantity(i.getQuantity())
+                .unitCost(i.getUnitCost())
+                .totalCost(i.getTotalCost())
+                .build()).toList();
         return InventoryReceiptResponse.builder()
                 .id(r.getId())
                 .receiptNumber(r.getReceiptNumber())

@@ -9,6 +9,8 @@ import com.nguyendat.shopee_be.entities.Order;
 import com.nguyendat.shopee_be.entities.OrderStatus;
 import com.nguyendat.shopee_be.entities.PaymentStatus;
 import com.nguyendat.shopee_be.services.OrderService;
+import com.nguyendat.shopee_be.repositories.ReviewRepository;
+import com.nguyendat.shopee_be.repositories.OrderStatusHistoryRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,8 +25,11 @@ import com.nguyendat.shopee_be.entities.User;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
 
 import com.nguyendat.shopee_be.entities.OrderItem;
+import com.nguyendat.shopee_be.exceptions.ConflictException;
+import com.nguyendat.shopee_be.exceptions.ForbiddenException;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -34,11 +39,23 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private OrderStatusHistoryRepository statusHistoryRepository;
+
 
     @GetMapping
     @Operation(summary = "Get all orders")
-    public ResponseEntity<List<OrderResponse>> getAll() {
-        List<OrderResponse> responses = orderService.findAll().stream().map(this::toOrderResponse).collect(Collectors.toList());
+    public ResponseEntity<List<OrderResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        List<OrderResponse> responses = orderService.findAll(
+                        PageRequest.of(safePage, safeSize))
+                .stream().map(this::toOrderResponse).collect(Collectors.toList());
         return new ResponseEntity<>(responses, HttpStatus.OK);
     }
 
@@ -54,9 +71,9 @@ public class OrderController {
     @GetMapping("/me")
     @Operation(summary = "Get orders for current authenticated user (use access token)")
     public ResponseEntity<List<OrderResponse>> getCurrentUserOrders(@AuthenticationPrincipal User user) {
-    List<Order> orders = orderService.findByUser(user);
-    List<OrderResponse> responses = orders.stream().map(this::toOrderResponse).collect(Collectors.toList());
-    return new ResponseEntity<>(responses, HttpStatus.OK);
+        List<Order> orders = orderService.findByUser(user);
+        List<OrderResponse> responses = orders.stream().map(this::toOrderResponse).collect(Collectors.toList());
+        return new ResponseEntity<>(responses, HttpStatus.OK);
     }
 
     @GetMapping("/unreviewed")
@@ -81,6 +98,17 @@ public class OrderController {
                 .notes(order.getNotes())
                 .customerId(order.getCustomer() != null ? order.getCustomer().getId() : null)
                 .orderItems(order.getOrderItems() != null ? order.getOrderItems().stream().map(this::toOrderItemResponse).collect(Collectors.toList()) : null)
+                .shipperName(order.getStatus() == OrderStatus.WAIT_DELIVER && order.getShipper() != null
+                        ? getFullName(order.getShipper()) : null)
+                .shipperPhone(order.getStatus() == OrderStatus.WAIT_DELIVER && order.getShipper() != null
+                        ? order.getShipper().getPhoneNumber() : null)
+                .statusHistory(statusHistoryRepository.findByOrder_IdOrderByCreatedAtAsc(order.getId()).stream()
+                        .map(history -> OrderResponse.StatusHistory.builder()
+                                .oldStatus(history.getOldStatus() != null ? history.getOldStatus().name() : null)
+                                .newStatus(history.getNewStatus() != null ? history.getNewStatus().name() : null)
+                                .createdAt(history.getCreatedAt())
+                                .build())
+                        .collect(Collectors.toList()))
                 .customerName(getFullName(order.getCustomer()))
                 .build();
 
@@ -100,6 +128,8 @@ public class OrderController {
                 .productVariantId(item.getProductVariant() != null ? item.getProductVariant().getId() : null)
                 .productName(item.getProduct() != null ? item.getProduct().getName() : null)
                 .isReviewed(item.getIsReviewed() != null ? item.getIsReviewed() : false)
+                .reviewRating(reviewRepository.findFirstByOrderItemIdOrderByUpdatedAtDesc(item.getId())
+                        .map(review -> review.getRating()).orElse(null))
                 .thumbnail(determineThumbnailUrl(item))
                 .build();
     }
@@ -132,7 +162,7 @@ public class OrderController {
         // Người đặt luôn là người đang đăng nhập; giá và tổng tiền do máy chủ tính
         Order created = orderService.create(request, user);
         return new ResponseEntity<>(created, HttpStatus.CREATED);
-}
+    }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete order (ADMIN, only CANCELED or REFUND orders)")
@@ -140,7 +170,23 @@ public class OrderController {
         orderService.deleteById(id);
         return ResponseEntity.ok().build();
     }
-    
+
+    @PatchMapping("/{id}/cancel")
+    @Operation(summary = "Cancel own pending order")
+    public ResponseEntity<Order> cancelOwnPendingOrder(@PathVariable UUID id,
+                                                       @AuthenticationPrincipal User requester) {
+        Order order = orderService.findById(id);
+        if (requester == null || order.getCustomer() == null
+                || !order.getCustomer().getId().equals(requester.getId())) {
+            throw new ForbiddenException("Bạn không có quyền hủy đơn hàng này");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new ConflictException("Chỉ có thể hủy đơn khi shop chưa xác nhận");
+        }
+        Order canceled = orderService.updateStatus(id, OrderStatus.CANCELED, requester.getEmail());
+        return ResponseEntity.ok(canceled);
+    }
+
     @PatchMapping("/{id}/status")
     @Operation(summary = "Update order status")
     public ResponseEntity<Order> updateStatus(@PathVariable UUID id, @RequestBody UpdateStatusRequest request,
@@ -157,6 +203,4 @@ public class OrderController {
         Order updated = orderService.updatePaymentStatus(id, PaymentStatus.valueOf(request.getStatus()), admin.getEmail());
         return ResponseEntity.ok(updated);
     }
-
-
 }
