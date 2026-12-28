@@ -1,33 +1,40 @@
 package com.nguyendat.shopee_be.controllers;
 
+import com.nguyendat.shopee_be.dto.ProfileRequest;
 import com.nguyendat.shopee_be.dto.UserDetailsDto;
+import com.nguyendat.shopee_be.dto.UserDto;
 import com.nguyendat.shopee_be.entities.User;
+import com.nguyendat.shopee_be.services.UserService;
+import jakarta.validation.Valid;
+import java.security.Principal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/user")
 public class UserDetailController {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserDetailController.class);
-
     @Autowired
     private UserDetailsService userDetailsService;
+
+    @Autowired
+    private UserService userService;
+
+    @PutMapping("/profile")
+    public UserDto updateProfile(Principal principal, @Valid @RequestBody ProfileRequest request) {
+        return userService.updateProfile(principal.getName(), request);
+    }
 
     @GetMapping("/profile")
     public ResponseEntity<UserDetailsDto> getUserProfile(Principal principal){
         User user = (User) userDetailsService.loadUserByUsername(principal.getName());
-        logger.info("User: {}", user);
 
         if(null == user){
             return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
@@ -44,7 +51,6 @@ public class UserDetailController {
                 .addressList(user.getAddressList())
                 .authorityList(user.getRoles()).build();
 
-        logger.info("UserDetailsDto: {}", userDetailsDto);
         return new ResponseEntity<>(userDetailsDto, HttpStatus.OK);
 
     }

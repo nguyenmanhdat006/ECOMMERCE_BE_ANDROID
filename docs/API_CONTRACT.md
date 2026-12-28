@@ -56,7 +56,7 @@ Ví dụ 401 và 403:
 
 | Nhóm | Endpoint | Quyền |
 | --- | --- | --- |
-| Xác thực | `POST /api/auth/register`, `POST /api/auth/verify`, `POST /api/auth/login`, `GET /api/user/profile` | Public, trừ profile là User |
+| Xác thực | `POST /api/auth/register`, `POST /api/auth/verify`, `POST /api/auth/login`, `GET /api/user/profile`, `PUT /api/user/profile` | Public, trừ profile là User |
 | Quản trị người dùng | `GET/POST /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{id}` | Admin |
 | Danh mục | `GET /api/category[/{id}]`; `POST/PUT/DELETE` | Public (GET) / Admin |
 | Loại danh mục | `GET /api/category-types[/{id}]`; `POST/PUT/DELETE` | Public (GET) / Admin |
@@ -157,6 +157,18 @@ Phản hồi 200:
 ```
 
 Lỗi: 401 nếu chưa đăng nhập.
+
+### 2.5. `PUT /api/user/profile` – Cập nhật hồ sơ cá nhân
+
+Gửi kèm Bearer token. Backend lấy tài khoản từ phiên đăng nhập. Chỉ cập nhật ba trường sau.
+
+```json
+{ "lastName": "Nguyễn", "firstName": "Lan", "phoneNumber": "0911222333" }
+```
+
+Gửi đủ ba trường. Họ và tên tối đa 100 ký tự mỗi trường, cần điền ít nhất một trường.
+Số điện thoại có thể để trống để xóa, hoặc gồm 9–15 chữ số với dấu + tùy chọn ở đầu.
+Phản hồi 200 trả về UserDto đã lưu. Dữ liệu sai trả 400, thiếu hoặc hết hạn token trả 401.
 
 ## 3. Quản trị người dùng (Admin)
 
