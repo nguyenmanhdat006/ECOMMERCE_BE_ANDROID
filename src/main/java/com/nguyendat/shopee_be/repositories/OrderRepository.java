@@ -28,8 +28,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     // Đơn của một shipper theo các trạng thái (đang giao / đã xong)
     List<Order> findByShipper_IdAndStatusIn(UUID shipperId, List<OrderStatus> statuses, Sort sort);
 
-    // Nhận đơn: chỉ sửa được khi đơn vẫn chưa có shipper và còn ở SHIPPING.
-    // Hai shipper bấm cùng lúc thì chỉ một câu UPDATE sửa được 1 dòng, câu còn lại trả 0.
+    // Nhận đơn: chỉ sửa được khi đơn chưa có shipper và còn ở SHIPPING.
+    // Hai shipper bấm cùng lúc thì chỉ một câu sửa được 1 dòng, câu còn lại trả về 0.
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Order o SET o.shipper = :shipper, o.status = :newStatus, o.updatedAt = CURRENT_TIMESTAMP " +
            "WHERE o.id = :orderId AND o.shipper IS NULL AND o.status = :oldStatus")

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-// Chỉ tài khoản SHIPPER gọi được (chặn trong WebSecurityConfig: /api/shipper/**)
+// Chỉ tài khoản SHIPPER gọi được (chặn trong WebSecurityConfig)
 @RestController
 @RequestMapping("/api/shipper/orders")
 @Tag(name = "Shipper", description = "Shipper nhận đơn và báo kết quả giao")
