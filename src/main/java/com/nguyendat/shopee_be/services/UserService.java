@@ -1,5 +1,6 @@
 package com.nguyendat.shopee_be.services;
 
+import com.nguyendat.shopee_be.dto.ProfileRequest;
 import com.nguyendat.shopee_be.dto.UserDto;
 import com.nguyendat.shopee_be.entities.Role;
 import com.nguyendat.shopee_be.entities.User;
@@ -7,6 +8,7 @@ import com.nguyendat.shopee_be.repositories.UserDetailRepository;
 import com.nguyendat.shopee_be.exceptions.ResourceNotFoundEx;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +52,28 @@ public class UserService {
     public UserDto findById(UUID id) {
         Optional<User> user = userDetailRepository.findById(id);
         return user.map(this::toDto).orElseThrow(() -> new ResourceNotFoundEx("User not found"));
+    }
+
+    /** Email lấy từ phiên đăng nhập, không nhận id hoặc quyền từ ứng dụng. */
+    @Transactional
+    public UserDto updateProfile(String email, ProfileRequest request) {
+        String firstName = request.firstName().strip();
+        String lastName = request.lastName().strip();
+        String phone = request.phoneNumber().replaceAll("[ .()-]", "");
+        if (firstName.isBlank() && lastName.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập họ hoặc tên.");
+        }
+        if (!phone.isEmpty() && !phone.matches("\\+?[0-9]{9,15}")) {
+            throw new IllegalArgumentException("Số điện thoại cần có từ 9 đến 15 chữ số.");
+        }
+        User user = userDetailRepository.findByEmail(email);
+        if (user == null) {
+            throw new ResourceNotFoundEx("Không tìm thấy tài khoản.");
+        }
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setPhoneNumber(phone.isEmpty() ? null : phone);
+        return toDto(userDetailRepository.save(user));
     }
 
     public UserDto create(UserDto dto) {
