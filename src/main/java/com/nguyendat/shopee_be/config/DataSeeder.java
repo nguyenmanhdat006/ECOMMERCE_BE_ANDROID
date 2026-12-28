@@ -19,6 +19,7 @@ import java.util.*;
 // Chạy lại nhiều lần không bị trùng: user đã có thì bỏ qua, catalog chỉ tạo khi bảng categories trống.
 @Slf4j
 @Component
+@org.springframework.core.annotation.Order(1) // chạy trước DemoDataSeeder
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class DataSeeder implements ApplicationRunner {
 
@@ -67,6 +68,7 @@ public class DataSeeder implements ApplicationRunner {
         User admin = seedUser("admin@shopease.test", "Admin", "ShopEase", "0900000001", Role.ADMIN);
         User customer = seedUser("user@shopease.test", "Nguyen", "Van A", "0900000002", Role.USER);
         User customer2 = seedUser("user2@shopease.test", "Tran", "Thi B", "0900000003", Role.USER);
+        seedUser("shipper@shopease.test", "Le", "Van Giao", "0900000004", Role.SHIPPER);
 
         if (categoryRepository.count() > 0) {
             log.info("[seed] Catalog đã có dữ liệu, bỏ qua seed catalog/đơn hàng");

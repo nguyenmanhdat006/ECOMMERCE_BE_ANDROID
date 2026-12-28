@@ -98,6 +98,7 @@ public class WebSecurityConfig {
                         .requestMatchers(PUBLIC_APIS).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_READ_APIS).permitAll()
                         .requestMatchers(ADMIN_APIS).hasRole(Role.ADMIN)
+                        .requestMatchers("/api/shipper/**").hasRole(Role.SHIPPER)
                         .requestMatchers(HttpMethod.POST, ADMIN_WRITE_APIS).hasRole(Role.ADMIN)
                         .requestMatchers(HttpMethod.PUT, ADMIN_WRITE_APIS).hasRole(Role.ADMIN)
                         .requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_APIS).hasRole(Role.ADMIN)
