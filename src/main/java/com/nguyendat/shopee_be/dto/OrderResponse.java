@@ -26,6 +26,19 @@ public class OrderResponse {
     private String notes;
     private UUID customerId;
     private List<OrderItemResponse> orderItems;
+    private String shipperName;
+    private String shipperPhone;
+    private List<StatusHistory> statusHistory;
     // Full name of the customer who placed the order (computed from User.firstName/lastName)
     private String customerName;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class StatusHistory {
+        private String oldStatus;
+        private String newStatus;
+        private Date createdAt;
+    }
 }

@@ -17,10 +17,13 @@ import com.nguyendat.shopee_be.repositories.OrderRepository;
 import com.nguyendat.shopee_be.repositories.OrderStatusHistoryRepository;
 import com.nguyendat.shopee_be.ultil.AccessUtil;
 import com.nguyendat.shopee_be.ultil.VnpayUtil;
+import org.hibernate.Hibernate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;      // 👈 Thêm import
+import org.springframework.data.domain.Pageable;         // 👈 Thêm import
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,9 +70,32 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private StockService stockService;
 
+    // 🏆 SỬA HÀM NÀY: Dùng Query JOIN FETCH tối ưu 1 câu SQL duy nhất
     @Override
     public List<Order> findAll() {
-        return orderRepository.findAll();
+        Pageable pageable = PageRequest.of(0, 100);
+        return findAll(pageable);
+    }
+
+    // 🏆 HÀM PHÂN TRANG MỚI: Phân trang theo tham số
+    @Override
+    @Transactional(readOnly = true)
+    public List<Order> findAll(Pageable pageable) {
+        List<UUID> orderIds = orderRepository.findPageOfOrderIds(pageable);
+        if (orderIds.isEmpty()) {
+            return List.of();
+        }
+        List<Order> orders = orderRepository.findOrdersWithDetails(orderIds);
+        // BatchSize trên Product.resources gom việc tải ảnh, tránh một query cho từng sản phẩm.
+        for (Order order : orders) {
+            if (order.getOrderItems() == null) continue;
+            for (OrderItem item : order.getOrderItems()) {
+                if (item.getProduct() != null) {
+                    Hibernate.initialize(item.getProduct().getResources());
+                }
+            }
+        }
+        return orders;
     }
 
     @Override

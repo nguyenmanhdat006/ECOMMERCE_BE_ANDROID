@@ -518,6 +518,11 @@ Quy tắc: toàn bộ đơn được xử lý trong một giao dịch. **Tồn k
   "id": "f69d7dbd-...", "orderNumber": "SE-20261013-001", "orderDate": "2026-10-12T21:11:35.107+00:00",
   "totalAmount": 518000.00, "status": "PENDING", "paymentStatus": "UNPAID", "paymentMethod": "COD",
   "shippingAddress": "...", "notes": "...", "customerId": "bdf369c9-...", "customerName": "Lan Nguyen",
+  "shipperName": "Tran Van Hai", "shipperPhone": "0905123456",
+  "statusHistory": [
+    { "oldStatus": "PENDING", "newStatus": "SHIPPING", "createdAt": "2026-10-13T03:00:00.000+00:00" },
+    { "oldStatus": "SHIPPING", "newStatus": "WAIT_DELIVER", "createdAt": "2026-10-13T04:00:00.000+00:00" }
+  ],
   "orderItems": [ {
     "id": "b5b8ca9a-...", "quantity": 2, "unitPrice": 259000.00, "totalPrice": 518000.00,
     "productId": "7c710c58-...", "productVariantId": "f26cc957-...", "productName": "Ao test",
@@ -527,6 +532,7 @@ Quy tắc: toàn bộ đơn được xử lý trong một giao dịch. **Tồn k
 ```
 
 `GET /api/orders/unreviewed` trả mảng `OrderItemResponse` (cùng cấu trúc phần tử `orderItems` ở trên).
+`shipperName` và `shipperPhone` chỉ có giá trị khi đơn ở trạng thái `WAIT_DELIVER`; `statusHistory` chứa các lần đổi trạng thái theo thời gian.
 
 ### 8.4. `PATCH /api/orders/{id}/status` – Đổi trạng thái (Admin)
 
@@ -554,11 +560,15 @@ Phản hồi 200: entity đơn như mục 8.2 (với `status` mới, `updatedAt`
 
 Giá trị `status` sai tên trả 400. Chuyển sang `CANCELED` hoặc `REFUND` **cộng trả đúng số lượng đã trừ** vào kho từng biến thể (ghi sổ loại `IN`). Mỗi lần đổi ghi một dòng `order_status_history`.
 
-### 8.5. `PATCH /api/orders/{id}/payment-status` – Trạng thái thanh toán (Admin)
+### 8.5. `PATCH /api/orders/{id}/cancel` - Customer cancellation
+
+An authenticated customer can cancel only their own order while its status is `PENDING`. The endpoint has no request body. The server changes the status to `CANCELED`, records the authenticated customer in order history, and returns reserved stock. Another customer's order returns 403; an order already confirmed by the shop returns 409.
+
+### 8.6. `PATCH /api/orders/{id}/payment-status` – Trạng thái thanh toán (Admin)
 
 Body `{ "status": "PAID" }` với `status` thuộc `UNPAID`, `PAID`, `FAILED`, `REFUND`. Phản hồi 200: entity đơn (có `paymentStatus`). Người dùng thường nhận **403**; khách thanh toán qua VNPAY thì trạng thái được cập nhật tự động (mục 9).
 
-### 8.6. `DELETE /api/orders/{id}` (Admin)
+### 8.7. `DELETE /api/orders/{id}` (Admin)
 
 Chỉ xóa được đơn ở trạng thái `CANCELED` hoặc `REFUND` (xóa kèm lịch sử trạng thái); đơn ở trạng thái khác trả **400**. Người dùng thường nhận **403**.
 

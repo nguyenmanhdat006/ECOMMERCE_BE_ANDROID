@@ -44,6 +44,12 @@ public class DashboardService {
     public Map<String, Object> getFullKPI() {
         Map<String, Object> kpi = new HashMap<>();
         kpi.put("processingOrders", getProcessingOrders());
+        kpi.put("pendingOrders", orderRepository.countByStatus(OrderStatus.PENDING));
+        kpi.put("shippingOrders", orderRepository.countByStatus(OrderStatus.SHIPPING)
+                + orderRepository.countByStatus(OrderStatus.WAIT_DELIVER));
+        kpi.put("completedOrders", orderRepository.countByStatus(OrderStatus.PAID));
+        kpi.put("otherOrders", orderRepository.countByStatus(OrderStatus.CANCELED)
+                + orderRepository.countByStatus(OrderStatus.REFUND));
         kpi.put("todayRevenue", getTodayRevenue()); 
         kpi.put("topProducts", getTopProducts(5));
         kpi.put("topCustomers", getTopCustomers(5));
@@ -57,6 +63,12 @@ public class DashboardService {
     public void pushKpiUpdate() {
         Map<String, Object> payload = new HashMap<>();
         payload.put("processingOrders", getProcessingOrders());
+        payload.put("pendingOrders", orderRepository.countByStatus(OrderStatus.PENDING));
+        payload.put("shippingOrders", orderRepository.countByStatus(OrderStatus.SHIPPING)
+                + orderRepository.countByStatus(OrderStatus.WAIT_DELIVER));
+        payload.put("completedOrders", orderRepository.countByStatus(OrderStatus.PAID));
+        payload.put("otherOrders", orderRepository.countByStatus(OrderStatus.CANCELED)
+                + orderRepository.countByStatus(OrderStatus.REFUND));
         payload.put("todayRevenue", getTodayRevenue());
         payload.put("topProducts", getTopProducts(5));
         payload.put("topCustomers", getTopCustomers(5));
@@ -195,13 +207,14 @@ public class DashboardService {
             return result;
         }
         for (Object[] row : rows) {
-            if (row == null || row.length < 3) continue;
+            if (row == null || row.length < 4) continue;
             Map<String, Object> m = new HashMap<>();
             m.put("customerId", row[0]);
             m.put("email", row[1]);
+            m.put("name", row[2]);
             try {
-                if (row[2] instanceof Number) m.put("total", ((Number) row[2]).doubleValue());
-                else m.put("total", Double.parseDouble(row[2].toString()));
+                if (row[3] instanceof Number) m.put("total", ((Number) row[3]).doubleValue());
+                else m.put("total", Double.parseDouble(row[3].toString()));
             } catch (Exception e) {
                 m.put("total", 0.0);
             }

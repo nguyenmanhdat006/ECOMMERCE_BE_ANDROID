@@ -2,6 +2,7 @@ package com.nguyendat.shopee_be.services;
 
 import com.nguyendat.shopee_be.dto.InventoryReceiptRequest;
 import com.nguyendat.shopee_be.dto.InventoryReceiptResponse;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import java.util.UUID;
 public interface InventoryReceiptService {
 
     List<InventoryReceiptResponse> findAll();
+    List<InventoryReceiptResponse> findAll(Pageable pageable);
 
     InventoryReceiptResponse findById(UUID id);
 

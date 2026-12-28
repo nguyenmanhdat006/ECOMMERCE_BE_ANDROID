@@ -8,9 +8,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface OrderService {
     List<Order> findAll();
+    List<Order> findAll(Pageable pageable);
     Order findById(UUID id);
     Order create(OrderRequest request, com.nguyendat.shopee_be.entities.User customer);
     void deleteById(UUID id);

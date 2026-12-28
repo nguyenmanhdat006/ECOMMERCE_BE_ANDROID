@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,8 +26,13 @@ public class InventoryReceiptController {
 
     @GetMapping
     @Operation(summary = "Get all inventory receipts")
-    public ResponseEntity<List<InventoryReceiptResponse>> getAll() {
-        return new ResponseEntity<>(inventoryReceiptService.findAll(), HttpStatus.OK);
+    public ResponseEntity<List<InventoryReceiptResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        return new ResponseEntity<>(inventoryReceiptService.findAll(
+                PageRequest.of(safePage, safeSize)), HttpStatus.OK);
     }
 
     @GetMapping("/{id}")
