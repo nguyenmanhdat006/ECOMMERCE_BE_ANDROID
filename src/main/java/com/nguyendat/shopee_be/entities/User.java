@@ -73,14 +73,18 @@ public class User implements UserDetails {
         return authorities;
     }
 
-    // Role chính để trả về cho FE / nhúng vào JWT (USER hoặc ADMIN)
+    // Role chính để trả về cho FE / nhúng vào JWT (ADMIN, SHIPPER hoặc USER)
     @JsonIgnore
     public String getPrimaryRole() {
         if (authorities == null) {
             return Role.USER;
         }
         List<String> roles = authorities.stream().map(a -> Role.normalize(a.getRoleCode())).toList();
-        return roles.contains(Role.ADMIN) ? Role.ADMIN : Role.USER;
+        if (roles.contains(Role.ADMIN)) {
+            return Role.ADMIN;
+        }
+        // Shipper: app dựa vào role này để mở màn giao hàng thay vì trang mua sắm
+        return roles.contains(Role.SHIPPER) ? Role.SHIPPER : Role.USER;
     }
 
     public boolean hasRole(String role) {

@@ -1,20 +1,14 @@
 package com.nguyendat.shopee_be.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-// Thông tin đơn mà shipper cần để đi giao: địa chỉ, số điện thoại, tiền cần thu, danh sách món.
+// Thông tin đơn shipper cần để đi giao
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class ShipperOrderResponse {
     private UUID id;
     private String orderNumber;
@@ -24,20 +18,16 @@ public class ShipperOrderResponse {
     private String paymentStatus;
     private String paymentMethod;
     private BigDecimal totalAmount;
-    // Số tiền shipper phải thu: COD chưa trả thì bằng tổng tiền, đã trả online thì 0
-    private BigDecimal amountToCollect;
+    private BigDecimal amountToCollect; // số tiền shipper phải thu của khách
     private String shippingAddress;
     private String notes;
-    private String deliveryNote;
+    private String deliveryNote;        // lý do giao thất bại
     private String customerName;
     private String customerPhone;
     private int itemCount;
     private List<Item> items;
 
     @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
     public static class Item {
         private String productName;
         private String color;

@@ -68,7 +68,7 @@ public class DataSeeder implements ApplicationRunner {
         User admin = seedUser("admin@shopease.test", "Admin", "ShopEase", "0900000001", Role.ADMIN);
         User customer = seedUser("user@shopease.test", "Nguyen", "Van A", "0900000002", Role.USER);
         User customer2 = seedUser("user2@shopease.test", "Tran", "Thi B", "0900000003", Role.USER);
-        seedUser("shipper@shopease.test", "Le", "Van Giao", "0900000004", Role.SHIPPER);
+        seedUser("shipper@shopease.test", "Giao", "Le Van", "0900000004", Role.SHIPPER); // hiển thị "Le Van Giao"
 
         if (categoryRepository.count() > 0) {
             log.info("[seed] Catalog đã có dữ liệu, bỏ qua seed catalog/đơn hàng");
