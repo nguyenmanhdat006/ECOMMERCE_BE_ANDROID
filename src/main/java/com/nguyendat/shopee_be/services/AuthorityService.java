@@ -15,7 +15,8 @@ public class AuthorityService {
 
     private static final Map<String, String> DEFAULT_ROLES = Map.of(
             Role.USER, "Customer",
-            Role.ADMIN, "Administrator");
+            Role.ADMIN, "Administrator",
+            Role.SHIPPER, "Shipper");
 
     private final AuthorityRepository authorityRepository;
 

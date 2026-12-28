@@ -57,6 +57,16 @@ public class Order {
     @JsonIgnore
     private User customer;
 
+    // Shipper đã nhận đơn; null = đơn chưa có ai nhận
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shipper_id")
+    @JsonIgnore
+    private User shipper;
+
+    // Lý do giao thất bại (shipper nhập)
+    @Column(name = "delivery_note", length = 500)
+    private String deliveryNote;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> orderItems;
 
