@@ -2,10 +2,10 @@ package com.nguyendat.shopee_be.services;
 
 import com.nguyendat.shopee_be.entities.CategoryType;
 import com.nguyendat.shopee_be.dto.CategoryTypeRequest;
+import com.nguyendat.shopee_be.exceptions.ConflictException;
 import com.nguyendat.shopee_be.exceptions.ResourceNotFoundEx;
 import com.nguyendat.shopee_be.repositories.CategoryRepository;
 import com.nguyendat.shopee_be.repositories.CategoryTypeRepository;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -37,6 +37,10 @@ public class CategoryTypeServiceImpl implements CategoryTypeService {
         var category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundEx("Category not found"));
 
+        if (repository.existsByCategory_IdAndCode(category.getId(), request.getCode())) {
+            throw new ConflictException("Mã loại đã tồn tại trong danh mục này.");
+        }
+
         CategoryType entity = CategoryType.builder()
                 .name(request.getName())
                 .code(request.getCode())
@@ -53,6 +57,10 @@ public class CategoryTypeServiceImpl implements CategoryTypeService {
 
         var category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundEx("Category not found"));
+
+        if (repository.existsByCategory_IdAndCodeAndIdNot(category.getId(), request.getCode(), id)) {
+            throw new ConflictException("Mã loại đã tồn tại trong danh mục này.");
+        }
 
         existing.setName(request.getName());
         existing.setCode(request.getCode());
