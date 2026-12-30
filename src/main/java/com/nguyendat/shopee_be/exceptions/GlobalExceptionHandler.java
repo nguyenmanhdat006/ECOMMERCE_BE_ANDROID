@@ -1,6 +1,7 @@
 package com.nguyendat.shopee_be.exceptions;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -271,6 +272,10 @@ public class GlobalExceptionHandler {
     // Vi phạm khóa ngoại / duy nhất của cơ sở dữ liệu (xóa dữ liệu đang được tham chiếu, trùng mã...)
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (ex.getCause() instanceof ConstraintViolationException violation
+                && "uq_category_type_category_code".equals(violation.getConstraintName())) {
+            return build(HttpStatus.CONFLICT, "Conflict", "Mã loại đã tồn tại trong danh mục này.", request);
+        }
         logger.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "Conflict", "Dữ liệu đang được sử dụng hoặc bị trùng, không thể thực hiện thao tác", request);
     }
